@@ -1,0 +1,21 @@
+# Runtime state & data
+.workspace/
+.astra_memory_db/
+
+# Local persona (real one is private; commit persona.example.json instead)
+persona.json
+
+# Python
+__pycache__/
+*.py[cod]
+env/
+.venv/
+venv/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Internal planning docs — keep local, out of the public repo
+docs/superpowers/

@@ -1,0 +1,8 @@
+openai
+schedule
+requests
+dateparser
+textual-dev
+mem0ai
+chromadb
+icalevents
