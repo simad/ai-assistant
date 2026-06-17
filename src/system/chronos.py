@@ -12,12 +12,9 @@ def get_range(natural_query: str):
     period = date_data.period  # This will be 'month', 'day', or 'year'
     query_lower = natural_query.lower()
 
-    # List of months to catch "June 2026" or "May"
-    month_names = [
-        "january", "february", "march", "april", "may", "june",
-        "july", "august", "september", "october", "november", "december",
-        "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "oct", "nov", "dec"
-    ]
+    # Month names/abbreviations (from stdlib) to catch "June 2026" or "May".
+    month_names = [m.lower() for m in calendar.month_name[1:]] + \
+                  [m.lower() for m in calendar.month_abbr[1:]]
 
     is_month_query = "month" in query_lower or any(m in query_lower for m in month_names)
     # 2. Determine the Window (Start and End)

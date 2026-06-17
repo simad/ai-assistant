@@ -1,13 +1,13 @@
 from datetime import datetime
 import os
+import json
 import subprocess
 from config import APPROVALS_FILE, WORKSPACE
 from src.system.logger import logger
-from src.brain.memory import update_memory, save_memory, search_memory
 from src.brain.autonomic import save_reflex_to_disk, print_schedule_dashboard, schedule_reflex
 from src.skills.habits import log_habit
-from src.skills.obsidian import query_obsidian_tasks, get_journal_insights
 from src.skills.agenda import get_calendar_events
+from src.skills.selfcare import toggle_debug
 # ─── Permission Controls ───
 
 SAFE_COMMANDS = {"ls", "cat", "head", "tail", "wc", "date", "whoami",
@@ -54,33 +54,6 @@ TOOLS = [
             }
         }
     },
-    # {
-    #     "type": "function",
-    #     "function": {
-    #         "name": "save_memory",
-    #         "description": "Save important info to memory. This has priority over update_memory, unless you already have stored a similar fact you need to update. Use this for new information. Fast and efficient. Talk about the user in third person, calling them by name. Use this tool when the user asks you to remember or memorise something.",
-    #         "parameters": {
-    #             "type": "object",
-    #             "properties": {
-    #                 "key": {"type": "string"},
-    #                 "content": {"type": "string"}
-    #             },
-    #             "required": ["key", "content"]
-    #         }
-    #     }
-    # },
-    # {
-    #     "type": "function",
-    #     "function": {
-    #         "name": "memory_search",
-    #         "description": "Search long-term memory. ALWAYS use this before save_memory or update_memory to decide whether it's a new fact or something you need to update.",
-    #         "parameters": {
-    #             "type": "object",
-    #             "properties": {"query": {"type": "string"}},
-    #             "required": ["query"]
-    #         }
-    #     }
-    # },
     {
         "type": "function",
         "function": {
@@ -119,43 +92,6 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "ingest_bugger",
-            "description": "Reads the 'buffer.md' file where the user pastes large amounts of data. Use this for bulk context updates.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "target_memory_key": {
-                        "type": "string",
-                        "description": "The memory key to save this data under (e.g., 'past_context')"
-                    }
-                },
-                "required": ["target_memory_key"]
-            }
-        }
-    },
-    # {
-    #     "type": "function",
-    #     "function": {
-    #         "name": "update_memory",
-    #         "description": "Updates an existing memory file by replacing or modifying specific facts. Use 'preserve' for timelines/logs, and 'replace' for facts that are no longer true (e.g., a changed address or a corrected typo). DO NOT use this for habit logs tracking, use 'log_habit' instead.",
-    #         "parameters": {
-    #             "type": "object",
-    #             "properties": {
-    #                 "key": {"type": "string", "description": "The memory key to update (e.g., 'gym-stats')"},
-    #                 "new_info": {"type": "string", "description": "The new data to integrate (e.g., 'Squat PR is now 85kg')"},
-    #                 "update_type": {
-    #                     "type": "string",
-    #                     "enum": ["preserve", "replace"],
-    #                     "description": "'preserve' adds to the history; 'replace' overwrites the old fact with the new one."
-    #                 }
-    #             },
-    #             "required": ["key", "new_info", "update_type"]
-    #         }
-    #     }
-    # },
-    {
-        "type": "function",
-        "function": {
             "name": "log_habit",
             "description": "Updates the daily status for a specific habit in the habits.json file.",
             "parameters": {
@@ -182,41 +118,6 @@ TOOLS = [
     },
     {
         "type": "function",
-        "function": {
-            "name": "query_obsidian_tasks",
-            "description": "Searches Obsidian for tasks using 📅 (due), ⏳ (scheduled), or 🛫 (start) emojis. Use this to answer 'What do I have to do today?. Supports natural language like 'tomorrow', 'next Friday', 'overdue', or 'March 1st'.' ",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "natural_query": {
-                        "type": "string",
-                        "description": "The date or timeframe the user is asking about.",
-                        "default": "today"
-                    }
-                }
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function":  {
-            "name": "get_journal_insights",
-            "description": "Fetches raw text from the '## ✍️ Journal' section of Obsidian daily notes across a specified timeframe for pattern analysis and life-tracking. Use whenever the user asks about journal insights or retrieving journal entries or reading the journal",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "natural_query": {
-                        "type": "string",
-                        "description": "The timeframe to analyze (e.g., 'today', 'last 3 days', 'this week', 'last month').",
-                        "default": "last 7 days"
-                    }
-                },
-                "required": ["natural_query"]
-            }
-        },
-    },
-    {
-        "type": "function",
         "function":  {
             "name": "get_calendar_events",
             "description": "Fetches calendar events from the Google Calendar iCal secret URL based on a natural language time period. Supports natural language like 'tomorrow', 'next Friday', 'overdue', or 'March 1st'.' ",
@@ -233,14 +134,17 @@ TOOLS = [
         }
     },
     {
-        "name": "toggle_debug",
-        "description": "Enables or disables verbose system debug logs in the terminal. Call this if the user asks to 'turn on debug' or 'turn off debug'.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "status": { "type": "boolean" }
-            },
-            "required": ["status"]
+        "type": "function",
+        "function": {
+            "name": "toggle_debug",
+            "description": "Enables or disables verbose system debug logs in the terminal. Call this if the user asks to 'turn on debug' or 'turn off debug'.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "status": {"type": "boolean"}
+                },
+                "required": ["status"]
+            }
         }
     }
 ]
@@ -299,18 +203,6 @@ def execute_tool(name, tool_input):
         except Exception as e:
             return f"Error: {e}"
 
-    elif name == "save_memory":
-        success = save_memory(tool_input["key"], tool_input["content"])
-        return "Memory saved successfully" if success else "Failed to save memory"
-
-    elif name == "update_memory":
-        success = update_memory(tool_input["key"], tool_input["new_info"], tool_input["update_type"])
-        return "Memory updated successfully" if success else "Failed to update memory"
-
-    elif name == "memory_search":
-        print(search_memory(tool_input["query"]))
-        return
-
     elif name == "view_schedule":
         return print_schedule_dashboard()
 
@@ -330,49 +222,13 @@ def execute_tool(name, tool_input):
         # Format: Wednesday, Feb 18, 2026 | 10:45 AM
         return now.strftime("%A, %b %d, %Y | %I:%M %p")
     elif name == "log_habit":
-        habit_id = tool_input["habit_id"]
-        status = tool_input["status"]
-        date = tool_input["date"]
-        return log_habit(habit_id, status, date)
-
-    elif name == "query_obsidian_tasks":
-        logger.debug(f"Astra sent these args: {tool_input}")
-        vals = list(tool_input.values())
-        natural_query = vals[0] if vals else "today"
-        return query_obsidian_tasks(natural_query)
-
-    elif name == "get_journal_insights":
-        logger.debug(f"Astra sent these args: {tool_input}")
-        vals = list(tool_input.values())
-        natural_query = vals[0] if vals else "today"
-        return get_journal_insights(natural_query)
+        return log_habit(tool_input["habit_id"], tool_input["status"], tool_input.get("date"))
 
     elif name == "get_calendar_events":
         logger.debug(f"Astra sent these args: {tool_input}")
         vals = list(tool_input.values())
         natural_query = vals[0] if vals else "today"
         return get_calendar_events(natural_query)
-
-    elif name == "ingest_buffer":
-        buffer_path = os.path.join(WORKSPACE, "buffer.md")
-        target_key = tool_input["target_memory_key"]
-
-        if not os.path.exists(buffer_path) or os.path.getsize(buffer_path) == 0:
-            return "Error: buffer.md is empty or missing. Please paste data there first."
-
-        try:
-            with open(buffer_path, "r") as f:
-                content = f.read()
-
-            # Use our existing memory saving logic (which now appends!)
-            result = execute_tool("save_memory", {"key": target_key, "content": content})
-
-            # Clear the buffer so it's ready for the next batch
-            with open(buffer_path, "w") as f: f.write("")
-
-            return f"Bulk ingestion successful! {result}. Scratchpad cleared."
-        except Exception as e:
-            return f"Ingestion failed: {e}"
 
     elif name == "toggle_debug":
         status = tool_input.get("status", True)

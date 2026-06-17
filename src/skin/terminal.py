@@ -3,11 +3,10 @@ import json
 from datetime import datetime
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll, HorizontalScroll
-from textual.widgets import Header, Footer, Input, Static, RichLog, Markdown
+from textual.widgets import Header, Footer, Input, Static, Markdown
 from textual.color import Color
 from textual.reactive import reactive
 from config import WORKSPACE, PERSONA
-import sys
 from src.system.emitter import EventBus
 
 class Colors:
@@ -39,7 +38,6 @@ class TimelineEvent(Static):
             "write_file": "✍️",
             "run_command": "⚙️",
             "memory_search": "🔍",
-            "query_obsidian_tasks": "📋",
         }.get(tool_name, "🔧")
 
         content = f"{icon} [b]{tool_name}[/b]\n[dim]{summary}[/dim]"
@@ -102,21 +100,8 @@ class AstraTUI(App):
         with Vertical(id="timeline-section"):
             yield Static("⏱️  [b]EVENT TIMELINE[/b]", id="timeline-header")
             yield HorizontalScroll(id="timeline-container")
-        # with Vertical(id="logs-section"):
-        #     yield Static("⏱️  [b]LOGS[/b]", id="logs-header")
-        #     yield RichLog(id="astra_console", highlight=True, markup=True)
         yield Footer()
 
-    # def on_ready(self) -> None:
-    #     # Find the log widget
-    #     console = self.query_one("#astra_console")
-    #
-    #     # Hijack sys.stdout and sys.stderr
-    #     redirector = LogRedirector(console)
-    #     sys.stdout = redirector
-    #     sys.stderr = redirector
-    #
-    #     print("✅ Global Redirection Active: All prints now routed here.")
     def on_mount(self) -> None:
         self.theme = "rose-pine"
         self.session_key = "agent:main:repl"

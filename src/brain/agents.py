@@ -3,7 +3,7 @@ from config import WORKSPACE, MEMORY_DIR, PERSONA
 from collections import defaultdict
 import os
 import json
-from datetime import datetime, timedelta
+from datetime import datetime
 from src.brain.context import load_session, append_message, compact_session
 from src.brain.memory import astra_mem
 from src.peripheral.openai import client, ollama_set_model
@@ -98,26 +98,15 @@ def _stream_llm(model, messages, use_tools=True):
     yield ("done", {"content": full_content, "reasoning": reasoning_content, "tool_calls": tool_calls_list})
 
 
-def _stream_and_print(model, messages, agent_name, use_tools=True):
-    has_started_speech = False
+def _stream_and_print(model, messages, use_tools=True):
     result = None
-
-    def emit(text, channel="status"):
-        EventBus.emit(text, channel)
-
-
     for event_type, event_data in _stream_llm(model, messages, use_tools=use_tools):
         if event_type == "reasoning":
-            emit(event_data, channel="thinking")
-
+            EventBus.emit(event_data, channel="thinking")
         elif event_type == "content":
-            if not has_started_speech:
-                has_started_speech = True
-            emit(event_data, channel="content")
-
+            EventBus.emit(event_data, channel="content")
         elif event_type == "done":
             result = event_data
-
     return result
 
 def _build_assistant_msg(result):
@@ -221,10 +210,6 @@ def run_agent_turn(session_key, user_text, agent_config):
         try:
             past_context = astra_mem.retrieve(user_text)
             if past_context:
-                # Ensure past_context is a string
-                if not isinstance(past_context, str):
-                    past_context = str(past_context)
-
                 # Extract just the first memory fact for preview
                 first_fact = past_context.split('\n')[0] if past_context else "Retrieved memories"
                 preview = first_fact[:60] + "..." if len(first_fact) > 60 else first_fact
@@ -248,27 +233,23 @@ def run_agent_turn(session_key, user_text, agent_config):
         messages.append(user_msg)
         append_message(session_key, user_msg)
 
+        # Persist the user turn to long-term memory once (mem0 fact extraction).
+        try:
+            storage_result = astra_mem.store([{"role": "user", "content": str(user_text)}])
+            if storage_result and storage_result['results']:
+                print(f"💾 Memory stored: {storage_result['results']}")
+                for item in storage_result['results']:
+                    EventBus.emit(f"💾 [{item['event']}] {item['memory']}", channel="memory")
+        except Exception as e:
+            EventBus.emit_error(e, "Memory storage failed")
+
         for _ in range(10):
             stream_result = _stream_and_print(
-                model_name, messages, agent_name,
-                use_tools=True
+                model_name, messages, use_tools=True
             )
             assistant_msg = _build_assistant_msg(stream_result)
             messages.append(assistant_msg)
             append_message(session_key, assistant_msg)
-            try:
-                msg = [{"role": "user", "content": str(user_text)}]
-                storage_result = astra_mem.store(msg)
-                if storage_result and storage_result['results']:
-                    print(f"💾 Memory stored: {storage_result['results']}")
-                if storage_result and storage_result['results']:
-                    for item in storage_result['results']:
-                        event = item['event']
-                        memory = item['memory']
-                        EventBus.emit(f"💾 [{event}] {memory}", channel="memory")
-            except Exception as e:
-                EventBus.emit_error(e, "Memory storage failed")
-                past_context = ""
 
             if not stream_result["tool_calls"]:
                 return stream_result["content"]
@@ -291,8 +272,7 @@ def run_agent_turn(session_key, user_text, agent_config):
 
             # Final pass
             final_result = _stream_and_print(
-                model_name, messages, agent_name,
-                use_tools=False)
+                model_name, messages, use_tools=False)
             return final_result["content"]
         return "(max turns reached)"
 

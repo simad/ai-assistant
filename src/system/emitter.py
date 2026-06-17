@@ -51,8 +51,8 @@ class EventBus:
         Convenience method to emit an error with consistent formatting.
 
         Args:
-            error: The exception that occurred
-            context: Optional context about where/why the error happened
+            error: A message describing what failed.
+            exception: Optional exception to append to the message.
         """
         error_msg = f"{error}: {str(exception)}" if exception else str(error)
         cls.emit(error_msg, channel="error")

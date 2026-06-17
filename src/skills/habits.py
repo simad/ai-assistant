@@ -32,14 +32,8 @@ def calculate_streak(logs):
     """Calculates streak backward from today. 'skip' bridges the gap."""
     today = datetime.now().date()
     streak = 0
-    current_date = today
-
-    # Sort dates to ensure we look at the most recent first
-    sorted_dates = sorted(logs.keys(), reverse=True)
-    if not sorted_dates: return 0
-
-    # If the most recent log isn't today or yesterday, streak is likely 0
-    # (Unless you want to allow a 1-day grace period for logging)
+    if not logs:
+        return 0
 
     check_date = today
     while True:

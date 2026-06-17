@@ -3,7 +3,7 @@ from icalevents.icalevents import events
 from datetime import datetime, time, timedelta
 from src.system.chronos import get_range
 
-# Private iCal feed URL, supplied via env var (never committed).
+# Private iCal feed URL, supplied via env var.
 ICAL_URL = os.environ.get("ASTRA_ICAL_URL", "")
 
 def get_calendar_events(natural_query="today"):

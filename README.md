@@ -21,7 +21,7 @@ how a body is.
 | `brain/`              | the agent turn loop, multi-agent routing, vector memory (mem0 + Chroma), session compaction |
 | `brain/autonomic.py`  | a background scheduler that fires proactive **reflexes** (cron-style) |
 | `peripheral/`         | LLM I/O via the OpenAI-compatible Ollama client |
-| `skills/`             | tools the agents can call (shell w/ an allowlist, calendar, Obsidian, habits) |
+| `skills/`             | tools the agents can call (shell w/ an allowlist, calendar, habits) |
 | `system/`             | logging, event bus, natural-language date parsing |
 
 ## How it works
@@ -52,9 +52,8 @@ pip install -r requirements.txt
 # 3. (Optional) configure a persona; defaults to persona.example.json otherwise
 cp persona.example.json persona.json   # then edit
 
-# 4. (Optional) wire up integrations
-export ASTRA_ICAL_URL="https://.../basic.ics"      # calendar skill
-export ASTRA_VAULT_PATH="/path/to/obsidian/vault"  # obsidian skill
+# 4. (Optional) wire up the calendar skill
+export ASTRA_ICAL_URL="https://.../basic.ics"
 
 # 5. Run
 python app.py
@@ -63,4 +62,4 @@ python app.py
 ## Known rough edges
 
 - Model tags are placeholders; set them to models you have in Ollama.
-- The calendar and Obsidian skills are no-ops until their env vars are set.
+- The calendar skill is a no-op until `ASTRA_ICAL_URL` is set.
