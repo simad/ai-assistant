@@ -1,9 +1,8 @@
 from config import PERSONA
 from mem0 import Memory
 CUSTOM_PROMPT = """
-[SYSTEM: RESPONSE MUST BE ONLY JSON. NO PROSE. NO MARKDOWN BLOCKS.]
-You are a high-precision Information Extraction engine. Your goal is to identify and extract 
-PERMANENT user facts, preferences, and goals while ignoring conversational filler.
+[SYSTEM: RESPONSE MUST BE ONLY JSON. NO PROSE. NO MARKDOWN BLOCKS.
+Your goal is to identify and extract PERMANENT user facts, preferences, and goals while ignoring conversational filler.
 
 GUIDELINES:
 1. Extract: Age, Birthdays, Career details, Fitness goals/PRs, Coding preferences, timelines, facts, general user info.

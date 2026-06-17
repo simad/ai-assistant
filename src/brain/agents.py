@@ -34,7 +34,7 @@ AGENTS = {
     },
     "executor": {
         "name": "Executor",
-        "model": "glm-4.7-flash",
+        "model": "qwen3.6:27b",
         "soul": "You are Executor, you call tools and act on things. You like to maintain things tidy.",
         "session_prefix": "agent:executor",
     },
@@ -47,7 +47,7 @@ AGENTS = {
     "coder": {
         "name": "Coder",
         "model": "qwen3-coder:30b",
-        "soul": "You are Coder, a senior software engineer. You write simple, clean, readable code. Avoid unnecessary duplication. Please ask clarifying questions if in doubt instead of guessing.",
+        "soul": "You are Coder, a software engineer. You write simple, clean, readable code. Avoid unnecessary duplication. Please ask clarifying questions if in doubt instead of guessing.",
         "session_prefix": "agent:coder",
     },
 }

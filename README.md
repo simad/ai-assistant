@@ -1,5 +1,10 @@
 # Astra — a local-first, multi-agent assistant runtime
 
+> ⚠️ **This is a learning project, not a product.** I built it to understand how an
+> agent runtime works by reconstructing a lite version of the OpenClaw core from
+> scratch. It's not a serious attempt at a polished AI assistant, it's not maintained
+> as one, and it's not meant to be used by anyone but me. Read it as a study, not a tool.
+
 Astra is a personal-assistant **runtime**: a multi-agent loop with persistent vector
 memory, tool use behind approval gates, and an "autonomic nervous system" that fires
 scheduled reflexes proactively. It runs **entirely on local models via [Ollama](https://ollama.com)** —
